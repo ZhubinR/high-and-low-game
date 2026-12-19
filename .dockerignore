@@ -1,0 +1,9 @@
+node_modules
+.next
+.git
+.env
+coverage
+prisma/*.db
+prisma/*.db-journal
+prisma/*.db-wal
+prisma/*.db-shm

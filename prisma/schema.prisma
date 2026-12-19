@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Player {
+  id       String    @id @default(cuid())
+  nickname String
+  sessions Session[]
+}
+
+model Session {
+  id         String    @id @default(cuid())
+  playerId   String
+  player     Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  seed       Int
+  startedAt  DateTime  @default(now())
+  finishedAt DateTime?
+  finalScore Int?
+  status     String    @default("active")
+  rounds     Round[]
+
+  @@index([status, finalScore])
+}
+
+model Round {
+  id          String    @id @default(cuid())
+  sessionId   String
+  session     Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  index       Int
+  direction   String
+  guessTick   Int
+  resolveTick Int
+  priceStart  Float
+  priceEnd    Float?
+  correct     Boolean?
+  multiplier  Int?
+  points      Int?
+  resolvedAt  DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@unique([sessionId, index])
+  @@index([sessionId, resolvedAt])
+}

@@ -1,0 +1,12 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      - DATABASE_URL=file:/app/data/prod.db
+    volumes:
+      - higher_lower_data:/app/data
+
+volumes:
+  higher_lower_data:
