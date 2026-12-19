@@ -1,7 +1,7 @@
 "use client";
 
 import { Leaderboard } from "./Leaderboard";
-import { getReplayTargetMeta } from "./RoundResult";
+import { CelebrationSparks, getReplayTargetMeta } from "./RoundResult";
 import type { FinishSummary } from "./types";
 
 interface EndScreenProps {
@@ -20,6 +20,8 @@ export function EndScreen({
   onChangeNickname,
 }: EndScreenProps) {
   const target = getReplayTargetMeta(summary);
+  const shouldCelebrate =
+    summary.isPersonalBest || (summary.rank === 1 && summary.finalScore > 0);
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center gap-4 px-4 py-6">
@@ -31,12 +33,15 @@ export function EndScreen({
           </span>
         </div>
 
-        <p className="mt-4 font-display text-6xl tracking-tight tabular-nums text-white">
-          {summary.finalScore}
-          <span className="mr-2 font-sans text-base font-bold text-white/65">
-            امتیاز
-          </span>
-        </p>
+        <div className="relative mt-4 inline-block px-6 py-2">
+          {shouldCelebrate ? <CelebrationSparks /> : null}
+          <p className="relative font-display text-6xl tracking-tight tabular-nums text-white">
+            {summary.finalScore}
+            <span className="mr-2 font-sans text-base font-bold text-white/65">
+              امتیاز
+            </span>
+          </p>
+        </div>
 
         <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
           <span className="rounded-full bg-white/10 px-3 py-1 font-medium text-white/90 tabular-nums">

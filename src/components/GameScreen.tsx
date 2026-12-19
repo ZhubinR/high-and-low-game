@@ -282,7 +282,9 @@ export function GameScreen({
             onClick={(e) => {
               if (e.target === e.currentTarget) setLastResult(null);
             }}
-            className="absolute inset-0 z-10 flex items-center justify-center rounded-3xl bg-[#0e0f0c]/25 p-4 backdrop-blur-[6px]"
+            className={`absolute inset-0 z-10 flex items-center justify-center rounded-3xl p-4 backdrop-blur-[6px] transition-colors duration-200 ${
+              lastResult.correct ? "bg-[#0e0f0c]/20" : "bg-[#d03238]/12"
+            }`}
           >
             <RoundResult
               result={lastResult}

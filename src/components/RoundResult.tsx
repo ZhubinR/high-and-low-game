@@ -1,7 +1,46 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { StreakDots } from "./StreakDots";
 import type { FinishSummary, ResolvedRoundData } from "./types";
+
+const SPARKS = [
+  { sx: "-72px", sy: "-48px", sr: "-25deg", color: "#9fe870", pill: true },
+  { sx: "76px", sy: "-44px", sr: "30deg", color: "#ffd11a", pill: false },
+  { sx: "-94px", sy: "6px", sr: "-45deg", color: "#059669", pill: false },
+  { sx: "92px", sy: "10px", sr: "40deg", color: "#9fe870", pill: true },
+  { sx: "-48px", sy: "-74px", sr: "20deg", color: "#ffd11a", pill: true },
+  { sx: "44px", sy: "-76px", sr: "-20deg", color: "#059669", pill: false },
+  { sx: "-64px", sy: "52px", sr: "35deg", color: "#ffd11a", pill: false },
+  { sx: "68px", sy: "48px", sr: "-35deg", color: "#9fe870", pill: true },
+];
+
+export function CelebrationSparks() {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-0 overflow-visible"
+    >
+      <span className="animate-win-ring absolute inset-0 rounded-3xl ring-2 ring-[#9fe870]" />
+      {SPARKS.map((s, idx) => (
+        <span
+          key={idx}
+          style={
+            {
+              "--sx": s.sx,
+              "--sy": s.sy,
+              "--sr": s.sr,
+              backgroundColor: s.color,
+            } as CSSProperties
+          }
+          className={`spark-particle absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 ${
+            s.pill ? "h-1.5 w-3 rounded-full" : "h-2 w-2 rounded-full"
+          }`}
+        />
+      ))}
+    </div>
+  );
+}
 
 export function getRoundFeedbackCopy(result: ResolvedRoundData) {
   if (result.correct) {
@@ -123,18 +162,27 @@ export function RoundResult({ result, onDismiss }: RoundResultProps) {
   return (
     <div
       role="status"
-      className="animate-pop-in ring-card w-full max-w-sm rounded-3xl bg-white p-4 sm:p-5 text-[#0e0f0c] shadow-lg"
+      className={`relative w-full max-w-sm rounded-3xl bg-white p-4 sm:p-5 text-[#0e0f0c] shadow-lg ${
+        result.correct
+          ? "animate-win-pop ring-2 ring-[#9fe870]"
+          : "animate-loss-nudge ring-2 ring-[#d03238]/35"
+      }`}
     >
-      <div className="flex items-start justify-between gap-2">
+      {result.correct ? <CelebrationSparks /> : null}
+
+      <div className="relative flex items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <span
-            className={`font-display rounded-full px-3.5 py-1 text-base tabular-nums ${
+            className={`font-display inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-base tabular-nums ${
               result.correct
                 ? "bg-[#e2f6d5] text-[#054d28]"
                 : "bg-[#fef2f2] text-[#d03238]"
             }`}
           >
-            {copy.headline}
+            {/* <span aria-hidden="true" className="font-sans text-xs font-black">
+              {result.correct ? "✓" : "✕"}
+            </span> */}
+            <span>{copy.headline}</span>
           </span>
           {copy.boostAlert ? (
             <span className="font-display rounded-full bg-[#ffd11a] px-3 py-1 text-sm text-[#0e0f0c]">
@@ -153,7 +201,13 @@ export function RoundResult({ result, onDismiss }: RoundResultProps) {
         </button>
       </div>
 
-      <div className="mt-3 flex items-center justify-between rounded-2xl bg-[#f4f5f1] px-3 py-2 text-xs text-[#454745]">
+      <div
+        className={`relative mt-3 flex items-center justify-between rounded-2xl px-3 py-2 text-xs ${
+          result.correct
+            ? "bg-[#f4f5f1] text-[#454745]"
+            : "bg-[#fef2f2]/70 text-[#454745]"
+        }`}
+      >
         <span>
           انتخاب شما:{" "}
           <strong className="font-bold text-[#0e0f0c]">
@@ -165,7 +219,7 @@ export function RoundResult({ result, onDismiss }: RoundResultProps) {
         </span>
       </div>
 
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
+      <div className="relative mt-3 flex flex-wrap items-center justify-between gap-2 pt-0.5 text-xs">
         <div className="flex items-center gap-2">
           <StreakDots filledCount={copy.dotsFilled} tone={tone} />
           <span className="font-medium text-[#454745]">{copy.teaser}</span>

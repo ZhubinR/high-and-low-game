@@ -127,6 +127,70 @@ body {
   }
 }
 
+@keyframes win-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.94);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.018);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes win-ring {
+  0% {
+    opacity: 0.55;
+    transform: scale(0.92);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.14);
+  }
+}
+
+@keyframes spark-fly {
+  0% {
+    opacity: 0.95;
+    transform: translate(0, 0) scale(0.6) rotate(0deg);
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--sx), var(--sy)) scale(1) rotate(var(--sr));
+  }
+}
+
+@keyframes loss-nudge {
+  0% {
+    opacity: 0;
+    transform: translateX(0) scale(0.98);
+  }
+  20% {
+    opacity: 1;
+    transform: translateX(-6px) scale(1);
+  }
+  42% {
+    transform: translateX(5px);
+  }
+  64% {
+    transform: translateX(-3px);
+  }
+  82% {
+    transform: translateX(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 .animate-enter {
   animation: enter-up 420ms var(--ease-enter) both;
 }
@@ -135,10 +199,34 @@ body {
   animation: pop-in 200ms var(--ease-enter) both;
 }
 
+.animate-win-pop {
+  animation: win-pop 340ms var(--ease-enter) both;
+}
+
+.animate-win-ring {
+  animation: win-ring 650ms var(--ease-enter) forwards;
+}
+
+.spark-particle {
+  animation: spark-fly 720ms var(--ease-enter) forwards;
+}
+
+.animate-loss-nudge {
+  animation: loss-nudge 360ms var(--ease) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-enter,
-  .animate-pop-in {
+  .animate-pop-in,
+  .animate-win-pop,
+  .animate-win-ring,
+  .spark-particle,
+  .animate-loss-nudge {
     animation: none;
+  }
+  .spark-particle,
+  .animate-win-ring {
+    display: none;
   }
   .btn-tactile,
   .btn-tactile:hover:not(:disabled),
