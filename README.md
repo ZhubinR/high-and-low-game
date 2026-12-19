@@ -4,7 +4,29 @@
 
 ---
 
-## اجرای سریع (یک دستور)
+## دیپلوی روی Vercel
+
+1. مخزن گیت‌هاب پروژه را به Vercel متصل کنید.
+2. در بخش **Environment Variables** یک متغیر اضافه کنید:
+   - `DATABASE_URL`: رشته اتصال PostgreSQL (مثلاً از **Neon** یا **Supabase** یا Vercel Postgres)، مثل:
+     `postgresql://USER:PASSWORD@HOST:5432/DBNAME?sslmode=require`
+3. نیازی به تنظیم اضافه نیست؛ اسکریپت `vercel-build` در [package.json](package.json) هنگام بیلد به‌صورت خودکار دستورهای زیر را اجرا می‌کند:
+   - `prisma generate` (ساخت Prisma Client)
+   - `prisma migrate deploy` (اعمال مایگریشن‌های PostgreSQL و ساخت جدول‌ها)
+   - `next build`
+
+---
+
+## اجرای محلی و Docker
+
+### اجرای محلی (Development)
+
+```bash
+npm install
+# تنظیم DATABASE_URL در .env مطابق .env.example (روی یک دیتابیس PostgreSQL)
+npx prisma migrate dev
+npm run dev
+```
 
 ### با Docker Compose
 
@@ -12,24 +34,47 @@
 docker compose up --build
 ```
 
-سپس مرورگر را روی `http://localhost:3000` باز کنید. دیتابیس SQLite به‌صورت خودکار با `prisma migrate deploy` ساخته شده و در volume پایدار `higher_lower_data` ذخیره می‌شود.
+این دستور سرویس `postgres:16-alpine` را همراه با اپلیکیشن بالا می‌آورد و مایگریشن‌ها را خودکار اعمال می‌کند (`http://localhost:3000`).
 
-### اجرای محلی (Development)
+### تست‌ها و بررسی تایپ‌ها
 
-```bash
-npm install && npx prisma migrate dev && npm run dev
-```
+- تست‌های واحد خالص (بدون نیاز به دیتابیس):
+  ```bash
+  npx vitest run tests/game.test.ts tests/feedback.test.ts
+  ```
+- تست کامل شامل تست یکپارچه API (نیازمند `DATABASE_URL` فعال PostgreSQL):
+  ```bash
+  npm test
+  npx tsc --noEmit
+  ```
 
-برای اجرای تست‌ها و بررسی تایپ‌ها:
+---
 
-```bash
-npm test
-npx tsc --noEmit
-```
+## انتخاب دیتابیس: چرا PostgreSQL و انتخاب اولیه چه بود؟
+
+- **انتخاب اولیه (SQLite)**: در نسخه اولیه و طراحی پایه پروژه، به‌دلیل سادگی راه‌اندازی، اجرای سریع و بی‌نیازی از سرویس دیتابیس جداگانه روی ماشین محلی، **SQLite** انتخاب شده بود.
+- **چرا به PostgreSQL تغییر داده شد؟**: هنگام آماده‌سازی پروژه برای انتشار روی پلتفرم‌های serverless مثل **Vercel**، محیط اجرا فاقد دیسک پایدار (Persistent Disk) است. فایل SQLite در این محیط هم محدودیت نوشتن دارد و هم بین اجرای تابع‌های موازی و cold startها پایدار و مشترک باقی نمی‌ماند.
+- با مهاجرت به **PostgreSQL** (سازگار با سرویس‌های serverless مثل **Neon** و **Supabase** و همچنین Docker)، کل مدل داده (`Player`، `Session` و `Round`)، تراکنش‌ها و قید یکتایی `@@unique([sessionId, index])` بدون هیچ تغییری در منطق بازی یا قرارداد APIها به‌صورت پایدار در محیط production کار می‌کنند.
+
+---
+
+## قوانین بازی
+
+- هر دست **۶۰ ثانیه** است و نمودار با سرعت **۴ تیک در ثانیه** (۲۴۰ تیک در کل) حرکت می‌کند.
+- هر پیش‌بینی یک راند **۵ ثانیه‌ای** (۲۰ تیک بعد از لحظه ثبت) است.
+- هم‌زمان فقط **یک راند فعال** مجاز است؛ پس از اعلام نتیجه، راند بعدی قابل ثبت است.
+- ثبت پیش‌بینی فقط تا **ثانیه ۵۵** پذیرفته می‌شود تا هر راند پیش از پایان ۶۰ ثانیه نتیجه بگیرد.
+- **تساوی قیمت = غلط**: اگر قیمت پایان راند دقیقاً برابر قیمت شروع راند باشد، پیش‌بینی نادرست محسوب می‌شود.
+- **ضریب امتیاز**: `1 + floor(streak / 3)` (سه درست پیاپی `×2`، شش درست پیاپی `×3`؛ هر غلط streak را به صفر و ضریب را به `×1` برمی‌گرداند).
+- **امتیاز هر راند**: `10 × ضریب قبل از آن راند` برای پاسخ درست و `0` برای پاسخ غلط.
+- **امتیاز نهایی**: جمع امتیاز راندهای ثبت‌شده در دیتابیس، و جدول ۱۰ نفر برتر بر اساس بهترین امتیاز هر جلسه.
+
+---
 
 ## ساختار پروژه
 
 ```text
+public/fonts/                         # فونت‌های self-hosted (Vazirmatn و Lalezar)
 src/
   app/
     page.tsx                          # صفحه واحد (نام مستعار، بازی، پایان)
@@ -41,11 +86,11 @@ src/
       sessions/[id]/rounds/[rid]/route.ts # GET وضعیت یا نتیجه lazy راند
       sessions/[id]/finish/route.ts   # POST پایان idempotent و محاسبه رتبه
   components/
-    GameScreen.tsx                    # حلقه polling و کنترل‌های بازی
+    GameScreen.tsx                    # حلقه polling، overlay بلور و کنترل‌های بازی
     PriceChart.tsx                    # نمودار زنده با Canvas خام و ResizeObserver
-    RoundResult.tsx                   # کارت نتیجه راند و پیام‌های انگیزشی
-    StreakDots.tsx                    # نمایشگر ۳ نقطه‌ای پیشرفت ضریب
-    EndScreen.tsx                     # خلاصه پایان، رتبه و دکمه بازی مجدد
+    RoundResult.tsx                   # کارت نتیجه راند، افکت برد/باخت و پیام‌های انگیزشی
+    StreakDots.tsx                    # نمایشگر ۳ بخشی پیشرفت ضریب
+    EndScreen.tsx                     # خلاصه پایان، نوار پیشرفت هدف و دکمه بازی مجدد
     Leaderboard.tsx                   # جدول ۱۰ نفر برتر
   lib/
     game/
@@ -58,7 +103,8 @@ src/
     rate-limit.ts                     # محدودکننده in-memory بر اساس IP و sessionId
     validation.ts                     # اسکیماهای اعتبارسنجی Zod
 prisma/
-  schema.prisma                       # مدل‌های Player، Session و Round
+  schema.prisma                       # مدل‌های Player، Session و Round (PostgreSQL)
+  migrations/                         # مایگریشن PostgreSQL
 tests/
   game.test.ts                        # تست‌های واحد منطق خالص
   api.test.ts                         # تست یکپارچه API و ضدتقلب
@@ -71,7 +117,7 @@ tests/
 
 - **Next.js (App Router) + TypeScript**: یک مخزن و یک دستور اجرا برای UI و API در کنار هم، بدون نیاز به بک‌اند جداگانه.
 - **Route Handlers به‌جای Server Actions**: قرارداد HTTP صریح و استاندارد که مستقیماً با `curl` و تست‌های خودکار قابل آزمون است.
-- **SQLite + Prisma**: راه‌اندازی بدون سرویس دیتابیس جداگانه، مهاجرت مشخص با `prisma migrate` و constraintهای سطح دیتابیس.
+- **PostgreSQL + Prisma**: دیتابیس پایدار سازگار با دیپلوی serverless روی Vercel (پس از مهاجرت از انتخاب اولیه SQLite)، همراه با مایگریشن مشخص و constraintهای سطح دیتابیس.
 - **Tailwind CSS**: استایل‌دهی سریع و واکنشگرا برای موبایل و دسکتاپ بدون حجم اضافه.
 - **Canvas خام**: رسم یک خط زنده با `devicePixelRatio` و `ResizeObserver` نیازی به تحمیل bundle یک کتابخانه نمودار ندارد.
 - **Zod**: تنها کتابخانه اعتبارسنجی ورودی در مرز API برای بررسی دقیق ساختار بدنه و کوئری.
@@ -105,6 +151,6 @@ tests/
 - **با وقت بیشتر**:
   - ارسال آخرین تیک دیده‌شده توسط کلاینت و اعتبارسنجی بازه مجاز تأخیر روی سرور
   - استفاده از SSE یا WebSocket به‌جای polling دوره‌ای
-  - جایگزینی rate limit درون‌حافظه‌ای با Redis برای اجرای چندنمونه‌ای (multi-instance)
+  - جایگزینی rate limit درون‌حافظه‌ای با Redis (مثل Upstash) برای اجرای serverless و چندنمونه‌ای (multi-instance)
   - افزودن سیستم XP، سطح کاربری و احراز هویت واقعی
   - افزودن تست‌های End-to-End مرورگر (مثل Playwright)
